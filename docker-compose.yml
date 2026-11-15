@@ -2,6 +2,15 @@ services:
   bot:
     build: .
     restart: unless-stopped
+    # Bind-mounted ./data and ./logs must be owned by uid 1000 on the host.
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 512m
+    pids_limit: 200
+    cpus: 0.5
     env_file:
       # Secrets/bootstrap config — see .env.example / docs/CONFIGURATION.md.
       # Not baked into the image; only ever supplied at run time.
