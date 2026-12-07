@@ -54,6 +54,12 @@ export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+let onUnauthorized: (() => void) | undefined;
+
+export function setUnauthorizedListener(listener: (() => void) | undefined): void {
+  onUnauthorized = listener;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     credentials: "same-origin",
@@ -65,6 +71,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   const data = await res.json().catch(() => undefined);
   if (!res.ok) {
+    if (res.status === 401) onUnauthorized?.();
     const message = (data && typeof data === "object" && "error" in data && String(data.error)) || res.statusText;
     throw new ApiError(res.status, message);
   }

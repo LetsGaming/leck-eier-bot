@@ -4,6 +4,7 @@ import { getActiveTemporaryGrantForUser } from "../db/temporaryGrantsRepository.
 import { TIER_RANK } from "../utils/commandPermissions.js";
 import { getCachedMembers, isCacheReady } from "../services/memberCache.js";
 import { resolveDashboardRole } from "./auth.js";
+import logger from "../utils/logger.js";
 import { getSessionFromRequest } from "./session.js";
 import type { BotClient, Config, PermissionGate, WebRole, WebSession } from "../types.js";
 
@@ -126,7 +127,9 @@ export function resolveLiveRole(client: BotClient, config: Config, session: WebS
     // can still override this — that's the one case allowed to.
     resolved = cached ? resolveDashboardRole(client, config, session.userId, [...cached.roles.cache.keys()]) : null;
   }
-  return applyTemporaryGrant(session.userId, resolved);
+  const liveRole = applyTemporaryGrant(session.userId, resolved);
+  if (!liveRole) logger.warn(`Dashboard session rejected: user ${session.userId} no longer has a dashboard role.`);
+  return liveRole;
 }
 
 /**

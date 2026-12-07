@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { api } from "./api";
+import { api, setUnauthorizedListener } from "./api";
 import { setDisplayTimezone } from "./dateFormat";
 import type { Me } from "./types";
 import Layout from "./components/Layout";
@@ -20,6 +20,7 @@ import AuditLog from "./pages/AuditLog";
 export default function App() {
   // undefined = still checking; null = logged out; Me = logged in.
   const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [sessionLost, setSessionLost] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -32,8 +33,18 @@ export default function App() {
       .catch(() => setMe(null));
   }, []);
 
+  const loggedIn = Boolean(me);
+  useEffect(() => {
+    if (!loggedIn) return;
+    setUnauthorizedListener(() => {
+      setSessionLost(true);
+      setMe(null);
+    });
+    return () => setUnauthorizedListener(undefined);
+  }, [loggedIn]);
+
   if (me === undefined) return <div className="loading">Wird geladen…</div>;
-  if (me === null) return <Login />;
+  if (me === null) return <Login sessionLost={sessionLost} />;
 
   return (
     <Layout me={me} onLogout={() => setMe(null)}>

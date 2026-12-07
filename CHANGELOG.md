@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- Dashboard users with an expired session or without access return to the login page instead of seeing "Nicht authentifiziert" on every panel.
+
 ## [1.0.0] - 2026-12-04
 
 First release. A Discord bot written in TypeScript, backed by SQLite and deployable with Docker.

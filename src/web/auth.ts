@@ -294,7 +294,7 @@ export function registerAuthRoutes(app: ZodFastifyInstance, client: BotClient, c
     if (!role) {
       return reply
         .code(403)
-        .send("Du benötigst Administratorrechte auf dem Server (oder musst Bot-/Server-Besitzer sein), um das Dashboard zu nutzen.");
+        .send("Du benötigst Administratorrechte auf dem Server oder die Dashboard-Moderatorrolle (oder musst Bot-/Server-Besitzer sein), um das Dashboard zu nutzen.");
     }
 
     const sessionId = randomUUID();
@@ -320,12 +320,8 @@ export function registerAuthRoutes(app: ZodFastifyInstance, client: BotClient, c
   app.get("/api/me", async (request, reply) => {
     const session = getSessionFromRequest(request);
     if (!session) return reply.code(401).send({ error: "Nicht authentifiziert" });
-    // Shows the LIVE role (a role grant/revoke since login takes effect
-    // here immediately), not the up-to-7-day-old session snapshot — but
-    // never 401s a "who am I" read over it; a truly revoked session is
-    // still caught by the blanket /api/* gate on the next real action (see
-    // createRequireDashboardUser in accessControl.ts).
-    const liveRole = resolveLiveRole(client, config, session) ?? session.role;
+    const liveRole = resolveLiveRole(client, config, session);
+    if (!liveRole) return reply.code(401).send({ error: "Nicht authentifiziert" });
     const liveSession = { ...session, role: liveRole };
     const capabilities = Object.fromEntries(
       FEATURES.map((f) => [f.key, checkFeatureGate(resolveFeatureGate(f.key), liveSession)]),
